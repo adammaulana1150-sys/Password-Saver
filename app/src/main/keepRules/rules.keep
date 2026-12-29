@@ -1,8 +1,8 @@
+# SQLCipher keep rules
+-keep class net.zetetic.** { *; }
+-dontwarn net.zetetic.**
+
 # Room Database Entities, DAOs, and Converters
 -keep class com.personal.passwordsaver.data.db.** { *; }
 -keep class com.personal.passwordsaver.data.db.entity.** { *; }
 -keep class com.personal.passwordsaver.data.db.dao.** { *; }
-
-# SQLCipher native library classes
--keep class net.zetetic.database.sqlcipher.** { *; }
--dontwarn net.zetetic.database.sqlcipher.**
