@@ -1,47 +1,68 @@
 package com.personal.passwordsaver
 
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.personal.passwordsaver.ui.navigation.AppNavigation
 import com.personal.passwordsaver.ui.theme.PasswordSaverTheme
+import com.personal.passwordsaver.ui.viewmodel.PinViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var pinViewModel: PinViewModel
+    private var stopTimestamp: Long = 0L
+    var isFilePickerActive: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+
         enableEdgeToEdge()
+        pinViewModel = PinViewModel(applicationContext)
+
         setContent {
             PasswordSaverTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                AppNavigation(pinViewModel = pinViewModel)
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+    override fun onStop() {
+        super.onStop()
+        if (!isFilePickerActive) {
+            stopTimestamp = SystemClock.elapsedRealtime()
+        }
+    }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PasswordSaverTheme {
-        Greeting("Android")
+    override fun onResume() {
+        super.onResume()
+        if (isFilePickerActive) {
+            isFilePickerActive = false
+            stopTimestamp = 0L
+            return
+        }
+
+        if (stopTimestamp > 0L && pinViewModel.hasPin()) {
+            val elapsedSec = (SystemClock.elapsedRealtime() - stopTimestamp) / 1000L
+            val timeoutMinutes = pinViewModel.autoLockTimeoutMinutes.value
+            val timeoutSec = when (timeoutMinutes) {
+                0 -> 0L // Immediately
+                30 -> 30L // 30 seconds
+                1 -> 60L // 1 minute
+                5 -> 300L // 5 minutes
+                else -> 60L
+            }
+
+            if (timeoutMinutes == 0 || elapsedSec >= timeoutSec) {
+                pinViewModel.lockApp()
+            }
+        }
+        stopTimestamp = 0L
     }
 }
